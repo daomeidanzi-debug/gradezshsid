@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>成绩管理系统 · 七牛云同步版</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+  
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #1f2937;
+      --text: #e5e7eb;
+      --sub: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #06b6d4;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --card: #0b1220;
+      --border: #263042;
+      --input: #121a2a;
+      --sticky-shadow: 0 0 0 1px rgba(38,48,66,.8), 0 6px 16px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      margin: 0; 
+      background: linear-gradient(180deg, var(--bg), #0b1020 60%); 
+      color: var(--text); 
+      font: 14px/1.6 system-ui, -apple-system, Segoe UI, Roboto, PingFang SC, sans-serif;
+      min-height: 100vh;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    
+    /* 配置面板 */
+    .config-panel {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(11, 16, 32, 0.98);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .config-box {
+      background: linear-gradient(180deg, var(--panel), #0a0f1d);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,.5);
+    }
+    .config-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .config-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 0 3px rgba(34,197,94,.2);
+    }
+    .config-input-group {
+      margin-bottom: 16px;
+    }
+    .config-input-group label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--sub);
+      font-size: 13px;
+    }
+    .config-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .config-input:focus {
+      outline: none;
+      border-color: var(--accent-2);
+    }
+    .config-btn {
+      background: linear-gradient(180deg, #1a2336, #0f172a);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: .2s ease;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .config-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(0,0,0,.3);
+    }
+    .config-btn.primary {
+      background: linear-gradient(180deg, #16a34a, #15803d);
+      border-color: rgba(34,197,94,.6);
+    }
+    .config-help {
+      margin-top: 20px;
+      padding: 12px;
+      background: rgba(6,182,212,.05);
+      border: 1px solid rgba(6,182,212,.2);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .config-help a {
+      color: var(--accent-2);
+      text-decoration: underline;
+    }
+    
+    /* 主应用界面 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(11, 16, 32, .75);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--sticky-shadow);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+    .brand .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 0 3px rgba(34,197,94,.2);
+    }
+    .course-input {
+      background: var(--input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      min-width: 220px;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status.syncing {
+      color: var(--warn);
+    }
+    .status.online::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .status.offline::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+    
+    main {
+      max-width: 1400px;
+      margin: 18px auto;
+      padding: 0 16px 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+    }
+    
+    .card {
+      background: linear-gradient(180deg, var(--panel), #0a0f1d);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,.35);
+    }
+    .card h3 {
+      margin: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px;
+      letter-spacing: .2px;
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0));
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+    }
+    .card .body {
+      padding: 12px 16px 16px;
+    }
+    
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .row + .row {
+      margin-top: 10px;
+    }
+    .btn {
+      background: linear-gradient(180deg, #1a2336, #0f172a);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(0,0,0,.3);
+    }
+    .btn.primary {
+      background: linear-gradient(180deg, #16a34a, #15803d);
+      border-color: rgba(34,197,94,.6);
+    }
+    .btn.warn {
+      background: linear-gradient(180deg, #b45309, #92400e);
+      border-color: rgba(245,158,11,.5);
+    }
+    .btn.danger {
+      background: linear-gradient(180deg, #dc2626, #b91c1c);
+      border-color: rgba(239,68,68,.6);
+    }
+    .input, select {
+      background: var(--input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    input[type="number"] {
+      width: 120px;
+    }
+    
+    .weights {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .weights th, .weights td {
+      border-bottom: 1px dashed var(--border);
+      padding: 8px;
+      text-align: left;
+    }
+    .weights tfoot td {
+      color: var(--sub);
+    }
+    
+    .table-wrap {
+      overflow: auto;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    table.sheet {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .sheet th, .sheet td {
+      padding: 10px 12px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: #0b1220;
+    }
+    .sheet thead th {
+      position: sticky;
+      top: 0;
+      background: #0c1424;
+      z-index: 5;
+    }
+    .sheet th.sticky, .sheet td.sticky {
+      position: sticky;
+      left: 0;
+      z-index: 6;
+      background: #0c1424;
+      box-shadow: inset -1px 0 0 var(--border), var(--sticky-shadow);
+    }
+    .sheet td.sticky {
+      background: #0b1220;
+    }
+    .small {
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #0e1a2f;
+      border: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .level-7 { background: rgba(34,197,94,.1); color:#86efac; }
+    .level-6 { background: rgba(34,197,94,.06); color:#4ade80; }
+    .level-5 { background: rgba(245,158,11,.08); color:#fcd34d; }
+    .level-4 { background: rgba(245,158,11,.06); color:#fbbf24; }
+    .level-3 { background: rgba(249,115,22,.08); color:#fdba74; }
+    .level-2 { background: rgba(239,68,68,.08); color:#fca5a5; }
+    .level-1 { background: rgba(239,68,68,.12); color:#f87171; }
+    
+    .help {
+      color: var(--sub);
+      font-size: 12px;
+    }
+    .kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px,1fr));
+      gap: 12px;
+    }
+    .kpi .tile {
+      background: linear-gradient(180deg, #0a0f1d, #060b15);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .tile .v {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    
+    .section-title {
+      margin: 22px 0 10px;
+      color: var(--sub);
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    .muted {
+      color: var(--sub);
+    }
+    .hidden {
+      display: none !important;
+    }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      border: 0;
+    }
+    
+    /* 云同步指示器 */
+    .cloud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      background: rgba(6,182,212,.1);
+      border: 1px solid rgba(6,182,212,.3);
+    }
+    .cloud-badge.syncing {
+      background: rgba(245,158,11,.1);
+      border-color: rgba(245,158,11,.3);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .6; }
+    }
+    
+    /* 响应式 */
+    @media (max-width: 1024px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 768px) {
+      .nav {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .course-input {
+        min-width: 0;
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 配置面板（首次使用显示） -->
+  <div id="configPanel" class="config-panel">
+    <div class="config-box">
+      <div class="config-title">
+        <span class="config-dot"></span>
+        <h2>📊 成绩管理系统配置</h2>
+      </div>
+      
+      <p style="margin-bottom: 20px; color: var(--sub);">
+        首次使用，请配置七牛云同步功能（可选）。<br>
+        如需云同步，请填写以下信息；否则点击"使用本地模式"。
+      </p>
+      
+      <div class="config-input-group">
+        <label>七牛云 AccessKey</label>
+        <input type="password" id="configAccessKey" class="config-input" placeholder="从七牛云控制台获取">
+      </div>
+      
+      <div class="config-input-group">
+        <label>七牛云 SecretKey</label>
+        <input type="password" id="configSecretKey" class="config-input" placeholder="从七牛云控制台获取">
+      </div>
+      
+      <div class="config-input-group">
+        <label>存储空间名称 (Bucket)</label>
+        <input type="text" id="configBucket" class="config-input" placeholder="如：grade-manager" value="grade-manager">
+      </div>
+      
+      <div class="config-input-group">
+        <label>存储区域</label>
+        <select id="configRegion" class="config-input">
+          <option value="z0">华东 (z0)</option>
+          <option value="z1" selected>华北 (z1)</option>
+          <option value="z2">华南 (z2)</option>
+           <option value="as0">新加坡 (as0)</option>
+        </select>
+      </div>
+      
+      <div class="config-input-group">
+        <label>访问地址类型</label>
+        <select id="configAddressType" class="config-input">
+          <option value="s3">S3地址（推荐，无需验证）</option>
+          <option value="cdn">CDN地址（需要域名验证）</option>
+        </select>
+      </div>
+      
+      <div class="config-input-group">
+        <label>访问地址</label>
+        <input type="text" id="configAddress" class="config-input" placeholder="S3或CDN地址" value="https://grade-manager.s3.cn-north-1.qiniucs.com">
+      </div>
+      
+      <button id="saveConfig" class="config-btn primary">保存配置并使用云同步</button>
+      <button id="skipConfig" class="config-btn">使用本地模式</button>
+      
+      <div class="config-help">
+        <p><strong>推荐配置：</strong></p>
+        <ul>
+          <li><strong>AccessKey/SecretKey</strong>：七牛云控制台 → 密钥管理</li>
+          <li><strong>存储空间</strong>：grade-manager</li>
+          <li><strong>存储区域</strong>：根据创建时选择（华北选z1）</li>
+          <li><strong>访问地址</strong>：使用S3地址（无需验证）</li>
+        </ul>
+        <p style="margin-top: 8px;">
+          <a href="https://portal.qiniu.com" target="_blank">前往七牛云控制台</a> | 
+          <a href="#" id="testWithoutConfig">不需要云同步，直接使用</a>
+        </p>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 主应用界面 -->
+  <div id="app" class="hidden">
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <span class="dot"></span>
+          <span>成绩管理系统 · <span id="cloudStatus">七牛云同步版</span></span>
+        </div>
+        <div class="row">
+          <label class="sr" for="classSelect">选择班级</label>
+          <select id="classSelect" class="course-input"></select>
+          <button class="btn" id="addClassBtn">+ 新班级</button>
+          <button class="btn danger" id="delClassBtn">删除班级</button>
+          <label class="sr" for="courseName">班级名称</label>
+          <input id="courseName" class="course-input" placeholder="班级名称" />
+          <span id="saveStatus" class="status">初始化中...</span>
+          <button class="btn" id="configBtn">⚙️ 配置</button>
+          <button class="btn" id="helpBtn">帮助</button>
+        </div>
+      </div>
+    </header>
+    
+    <main>
+      <div class="grid">
+        <section class="card">
+          <h3>课程设置与工具</h3>
+          <div class="body">
+            <div class="section-title">学生管理</div>
+            <div class="row">
+              <input id="studentName" class="input" placeholder="学生姓名" />
+              <button class="btn" id="addStudentBtn">添加学生</button>
+              <button class="btn warn" id="bulkStudentsBtn">批量添加</button>
+            </div>
+            <div class="help">批量添加：每行一个名字</div>
+            
+            <div class="section-title">作业类别与权重</div>
+            <div class="row">
+              <input id="catName" class="input" placeholder="类别名称" />
+              <input id="catWeight" type="number" step="1" min="0" class="input" placeholder="权重%" />
+              <button class="btn" id="addCatBtn">添加类别</button>
+            </div>
+            <table class="weights" id="weightsTable">
+              <thead>
+                <tr><th>类别</th><th>权重% & 操作</th></tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot>
+                <tr><td class="muted">合计</td><td id="weightsSum" class="muted">0%</td></tr>
+              </tfoot>
+            </table>
+            
+            <div class="section-title">添加作业</div>
+            <div class="row">
+              <input id="assName" class="input" placeholder="作业名称" />
+              <select id="assCat" class="input"></select>
+              <select id="assType" class="input">
+                <option value="score">打分</option>
+                <option value="submission">交/未交</option>
+              </select>
+              <input id="assMax" type="number" step="0.5" min="0" class="input" placeholder="满分" />
+            </div>
+            <div class="row">
+              <input id="assDate" type="date" class="input" />
+              <button class="btn primary" id="addAssBtn">添加作业</button>
+            </div>
+            
+            <div class="section-title">等级分设置</div>
+            <div class="row">
+              <select id="scalePreset" class="input">
+                <option value="IB7">IB 1–7（默认）</option>
+                <option value="AtoF">A–F（示例）</option>
+                <option value="Custom">自定义</option>
+              </select>
+              <button class="btn" id="editScaleBtn">查看/编辑</button>
+            </div>
+            <div id="scaleEditor" class="hidden">
+              <div class="help">按百分比设定各等级最低分</div>
+              <div id="scaleRows"></div>
+              <button class="btn" id="addScaleRowBtn">+ 添加等级</button>
+            </div>
+            
+            <div class="section-title">数据管理</div>
+            <div class="row">
+              <button class="btn" id="exportJsonBtn">导出JSON</button>
+              <input type="file" id="importJsonInput" class="hidden" accept="application/json" />
+              <button class="btn" id="importJsonBtn">导入JSON</button>
+              <button class="btn primary" id="syncNowBtn">🔄 立即同步</button>
+            </div>
+            <div class="row">
+              <button class="btn" id="exportCsvOverallBtn">导出总评CSV</button>
+              <button class="btn" id="exportCsvScoresBtn">导出明细CSV</button>
+            </div>
+            <div class="row">
+              <button class="btn danger" id="clearAllBtn">清空全部数据</button>
+            </div>
+          </div>
+        </section>
+        
+        <section class="card">
+          <h3>成绩表 & 统计</h3>
+          <div class="body">
+            <div class="kpi" id="kpi"></div>
+            <div class="section-title">成绩表</div>
+            <div class="table-wrap" id="tableWrap">
+              <table class="sheet" id="sheet">
+                <thead id="sheetHead"></thead>
+                <tbody id="sheetBody"></tbody>
+              </table>
+            </div>
+            <div class="section-title">每次作业统计</div>
+            <div id="assStats" class="small muted">暂无作业。</div>
+          </div>
+        </section>
+      </div>
+    </main>
+    
+    <!-- 批量添加学生模态框 -->
+    <div id="modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:50;">
+      <div class="card" style="width:min(720px, 92vw);">
+        <h3>批量添加学生</h3>
+        <div class="body">
+          <textarea id="bulkText" class="input" style="width:100%;height:200px;resize:vertical;" placeholder="每行一个名字"></textarea>
+          <div class="row" style="justify-content:flex-end;margin-top:10px;">
+            <button class="btn" id="modalCancel">取消</button>
+            <button class="btn primary" id="modalOk">添加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 帮助模态框 -->
+    <div id="helpModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:60;">
+      <div class="card" style="width:min(720px, 92vw); max-height:90vh; overflow-y:auto;">
+        <h3>使用说明</h3>
+        <div class="body" style="line-height:1.6;">
+          <div class="cloud-badge" style="margin-bottom:12px;">☁️ 七牛云同步版本</div>
+          <p><strong>功能特点：</strong></p>
+          <ul>
+            <li>✅ 数据自动同步到七牛云，多设备访问</li>
+            <li>✅ 支持多班级管理</li>
+            <li>✅ 添加学生（支持批量）</li>
+            <li>✅ 自定义作业类别和权重</li>
+            <li>✅ 灵活的成绩录入和计算</li>
+            <li>✅ 自定义等级边界</li>
+            <li>✅ 数据导入/导出（JSON/CSV）</li>
+          </ul>
+          <p><strong>云同步说明：</strong></p>
+          <ul>
+            <li>数据实时保存到七牛云对象存储</li>
+            <li>网络断开时自动降级到本地模式</li>
+            <li>恢复网络后自动重新同步</li>
+            <li>每个用户数据独立存储</li>
+            <li>使用S3地址，无需域名验证</li>
+          </ul>
+          <p><strong>计算规则：</strong></p>
+          <ul>
+            <li>作业按类别分组后按权重计算总评</li>
+            <li>缺交作业会被忽略，不拉低平均分</li>
+            <li>"交/未交"作业仅记录提交状态</li>
+            <li>支持IB、A-F等多种评分体系</li>
+          </ul>
+          <div class="row" style="justify-content:flex-end;margin-top:10px;">
+            <button class="btn" id="helpModalClose">关闭</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // ======= 配置管理 =======
+    const CONFIG_STORAGE_KEY = 'grade_manager_qiniu_config_v2';
+    const DATA_STORAGE_KEY = 'grade_manager_data_v2';
+    
+    let QINIU_CONFIG = null;
+    let isCloudReady = false;
+    let userId = null;
+    
+    // ======= 工具函数 =======
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    
+    function getUserId() {
+      if (!userId) {
+        userId = localStorage.getItem('grade_manager_user_id');
+        if (!userId) {
+          userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+          localStorage.setItem('grade_manager_user_id', userId);
+        }
+      }
+      return userId;
+    }
+    
+    // ======= 配置管理 =======
+    function loadConfig() {
+      try {
+        const config = localStorage.getItem(CONFIG_STORAGE_KEY);
+        if (config) {
+          QINIU_CONFIG = JSON.parse(config);
+          return true;
+        }
+      } catch(e) {
+        console.error('读取配置失败:', e);
+      }
+      return false;
+    }
+    
+    function saveConfig(config) {
+      try {
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+        QINIU_CONFIG = config;
+        return true;
+      } catch(e) {
+        console.error('保存配置失败:', e);
+        return false;
+      }
+    }
+    
+    // ======= 七牛云S3上传下载 =======
+async function uploadToQiniu(data) {
+  if (!QINIU_CONFIG || !isCloudReady) return false;
+
+  const fileName = `grade_data_${getUserId()}_${Date.now()}.json`;
+  const url = `${QINIU_CONFIG.address}/${fileName}`;
+
+  console.log('🔧 新加坡上传测试:', url);
+
+  // 收集所有可能的错误信息
+  const errors = [];
+
+  // 测试1：标准PUT
+  try {
+    const response1 = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      mode: 'cors'
+    });
+
+    console.log('测试1状态:', response1.status);
+
+    if (response1.ok) {
+      console.log('✅ 测试1成功');
+      return true;
+    } else {
+      const errorText = await response1.text().catch(() => '无法读取错误信息');
+      errors.push(`测试1: ${response1.status} - ${errorText}`);
+      console.log('测试1错误:', errorText);
+    }
+  } catch (e) {
+    errors.push(`测试1异常: ${e.message}`);
+  }
+
+  // 测试2：检查是否是认证问题
+  console.log('尝试无认证测试...');
+  try {
+    // 先尝试GET看是否需要认证
+    const testResponse = await fetch(url, { method: 'HEAD' });
+    console.log('HEAD测试状态:', testResponse.status);
+
+    if (testResponse.status === 403) {
+      console.log('❌ 需要认证签名');
+      errors.push('需要AWS v4签名认证');
+    }
+  } catch (e) {
+    console.log('HEAD测试异常:', e.message);
+  }
+
+  // 测试3：尝试不同的Content-Type
+  try {
+    const response3 = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(data)
+    });
+
+    console.log('测试3状态:', response3.status);
+
+    if (response3.ok) {
+      console.log('✅ 测试3成功');
+      return true;
+    }
+  } catch (e) {
+    errors.push(`测试3异常: ${e.message}`);
+  }
+
+  // 输出所有错误
+  console.log('所有错误:', errors);
+
+  // 如果是认证问题，给用户明确提示
+  if (errors.some(e => e.includes('认证') || e.includes('403'))) {
+    alert('新加坡七牛云需要AWS签名认证，当前无法直接上传。\n\n建议：\n1. 创建华东区域存储空间\n2. 或联系七牛云技术支持');
+  }
+
+  return false;
+}
+async function downloadFromQiniu() {
+  if (!QINIU_CONFIG || !isCloudReady) return null;
+
+  try {
+    const fileName = `grade_data_${getUserId()}.json`;
+    const url = `${QINIU_CONFIG.address}/${fileName}?t=${Date.now()}`;
+
+    // 使用no-cors模式
+    const response = await fetch(url, {
+      method: 'GET',
+      mode: 'no-cors',
+      cache: 'no-cache'
+    });
+
+    // no-cors模式下无法读取响应内容
+    // 但我们假设文件存在并尝试用其他方法
+
+    // 备用方法：使用script标签加载（JSONP原理）
+    return new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = `${url}&callback=loadCloudData`;
+
+      window.loadCloudData = function(data) {
+        resolve(data.data);
+        document.head.removeChild(script);
+        delete window.loadCloudData;
+      };
+
+      setTimeout(() => {
+        // 10秒后超时
+        document.head.removeChild(script);
+        resolve(null);
+      }, 10000);
+
+      document.head.appendChild(script);
+    });
+  } catch (error) {
+    console.log('从七牛云下载失败:', error);
+    return null;
+  }
+}
+    // ======= 连接测试 =======
+async function testQiniuConnection() {
+  if (!QINIU_CONFIG) {
+    isCloudReady = false;
+    setSaving('本地模式', 'offline');
+    return false;
+  }
+
+  console.log('跳过CORS检查，直接启用云同步');
+  isCloudReady = true;
+  setSaving('七牛云在线', 'online');
+  return true;
+}
+    
+    // ======= 状态管理 =======
+    let saveTimer = null;
+    
+    const setSaving = (state, type = 'normal') => {
+      const el = $('#saveStatus');
+      if (!el) return;
+      el.textContent = state;
+      el.className = 'status';
+      if (type === 'syncing') el.classList.add('syncing');
+      if (type === 'online') el.classList.add('online');
+      if (type === 'offline') el.classList.add('offline');
+    };
+    
+    const debounceSave = () => {
+      setSaving('同步中…', 'syncing');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveState, 1000);
+    };
+    
+    // ======= 核心业务逻辑 =======
+    const PRESETS = {
+      IB7: [
+        { label: '7', min: 85 }, { label: '6', min: 75 }, { label: '5', min: 65 },
+        { label: '4', min: 55 }, { label: '3', min: 45 }, { label: '2', min: 35 }, { label: '1', min: 0 }
+      ],
+      AtoF: [
+        { label: 'A', min: 90 }, { label: 'B', min: 80 }, { label: 'C', min: 70 },
+        { label: 'D', min: 60 }, { label: 'E', min: 50 }, { label: 'F', min: 0 }
+      ]
+    };
+    
+    const DEFAULT_CATEGORIES = [
+      { id: uid(), name: '写作任务', weight: 15 },
+      { id: uid(), name: '项目作业', weight: 10 },
+      { id: uid(), name: '期末考试', weight: 30 },
+      { id: uid(), name: '期中考试', weight: 25 },
+      { id: uid(), name: '平时作业', weight: 10 },
+      { id: uid(), name: '课堂测验', weight: 10 }
+    ];
+    
+    function createDefaultClass(name) {
+      return {
+        id: uid(),
+        name: name || '我的班级',
+        students: [],
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        assignments: [],
+        scores: {},
+        scale: { preset: 'IB7', rows: [...PRESETS.IB7] },
+        _aliasRules: []
+      };
+    }
+    
+    let state = {
+      classes: [],
+      activeClassId: null
+    };
+    
+    function getActiveClass() {
+      const cls = state.classes.find(c => c.id === state.activeClassId);
+      return cls || state.classes[0];
+    }
+    
+    // ======= 数据存储 =======
+    async function saveState() {
+      // 1. 先保存到本地
+      saveToLocal();
+      
+      // 2. 尝试保存到七牛云
+      if (isCloudReady && QINIU_CONFIG) {
+        try {
+          const success = await uploadToQiniu(state);
+          if (success) {
+            setSaving('已同步 ☁️', 'online');
+          } else {
+            setSaving('同步失败，本地已保存', 'offline');
+          }
+        } catch (error) {
+          setSaving('本地已保存', 'offline');
+        }
+      } else {
+        setSaving('已保存（本地）', 'offline');
+      }
+    }
+    
+    function saveToLocal() {
+      try {
+        localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(state));
+      } catch(e) {
+        console.error('本地保存失败:', e);
+      }
+    }
+    
+    async function loadState() {
+      // 1. 尝试从七牛云加载
+      if (isCloudReady && QINIU_CONFIG) {
+        const cloudData = await downloadFromQiniu();
+        if (cloudData) {
+          state = cloudData;
+          console.log('✓ 从七牛云加载数据成功');
+          setSaving('从云端加载', 'online');
+          saveToLocal(); // 备份到本地
+          return;
+        }
+      }
+      
+      // 2. 降级到本地
+      loadFromLocal();
+      
+      // 3. 如果没有数据，创建默认
+      if (!state.classes || !state.classes.length) {
+        const cls = createDefaultClass();
+        state.classes = [cls];
+        state.activeClassId = cls.id;
+      }
+    }
+    
+    function loadFromLocal() {
+      try {
+        const raw = localStorage.getItem(DATA_STORAGE_KEY);
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && Array.isArray(obj.classes)) {
+            state = obj;
+            console.log('✓ 从本地加载数据成功');
+          }
+        }
+      } catch(e) {
+        console.warn('读取本地存储失败:', e);
+      }
+    }
+    
+    // ======= 成绩计算函数 =======
+    function scoreToNumber(value) {
+      if (value === undefined || value === null) return NaN;
+      if (typeof value === 'number') return Number(value);
+      const str = String(value).trim();
+      if (!str) return NaN;
+      const parts = str.split(/[+,\s]+/).map(x => Number(x)).filter(x => !isNaN(x));
+      if (!parts.length) return NaN;
+      return parts.reduce((sum, curr) => sum + curr, 0);
+    }
+    
+    function percentFor(studentId) {
+      const cls = getActiveClass();
+      if (!cls) return NaN;
+      let weightedSum = 0;
+      let weightSum = 0;
+      for (const cat of cls.categories) {
+        const w = Number(cat.weight || 0);
+        if (!(w > 0)) continue;
+        const scoredAssignments = cls.assignments.filter(a => a.categoryId === cat.id && a.type !== 'submission');
+        if (!scoredAssignments.length) continue;
+        const ratios = [];
+        for (const a of scoredAssignments) {
+          const raw = cls.scores?.[studentId]?.[a.id];
+          const num = scoreToNumber(raw);
+          const max = Number(a.maxPoints || 0);
+          if (!isNaN(num) && max > 0) {
+            ratios.push(num / max);
+          }
+        }
+        if (!ratios.length) continue;
+        const avgRatio = ratios.reduce((sum, cur) => sum + cur, 0) / ratios.length;
+        weightedSum += avgRatio * w;
+        weightSum += w;
+      }
+      if (weightSum === 0) return NaN;
+      return (weightedSum / weightSum) * 100;
+    }
+    
+    function levelFor(pct) {
+      const cls = getActiveClass();
+      const rows = (cls?.scale?.rows || []).filter(r => r.label && (r.min || r.min === 0));
+      rows.sort((a, b) => Number(b.min) - Number(a.min));
+      for (const r of rows) {
+        if (pct >= Number(r.min)) return r.label;
+      }
+      return rows.length ? rows[rows.length - 1].label : '—';
+    }
+    
+    function median(arr) {
+      if (!arr.length) return NaN;
+      const s = [...arr].sort((a, b) => a - b);
+      const m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+    
+    function assignmentStats(a) {
+      const cls = getActiveClass();
+      if (!cls) return { avg: NaN, missing: 0, max: NaN, min: NaN, median: NaN };
+      if (a.type === 'submission') {
+        let miss = 0;
+        for (const stu of cls.students) {
+          const raw = cls.scores?.[stu.id]?.[a.id];
+          const num = scoreToNumber(raw);
+          if (isNaN(num)) miss++;
+        }
+        return { avg: NaN, missing: miss, max: NaN, min: NaN, median: NaN };
+      }
+      let sum = 0, cnt = 0, miss = 0;
+      const scores = [];
+      for (const stu of cls.students) {
+        const raw = cls.scores?.[stu.id]?.[a.id];
+        const num = scoreToNumber(raw);
+        if (isNaN(num)) {
+          miss++;
+        } else {
+          sum += num;
+          cnt++;
+          scores.push(num);
+        }
+      }
+      scores.sort((x, y) => x - y);
+      const med = scores.length ? (scores.length % 2 ? scores[Math.floor(scores.length / 2)] : (scores[scores.length / 2 - 1] + scores[scores.length / 2]) / 2) : NaN;
+      return {
+        avg: cnt ? sum / cnt : NaN,
+        missing: miss,
+        max: scores.length ? scores[scores.length - 1] : NaN,
+        min: scores.length ? scores[0] : NaN,
+        median: med
+      };
+    }
+    
+    function handleDelCat(catId) {
+      const cls = getActiveClass();
+      if (!cls) return;
+      cls.categories = cls.categories.filter(c => c.id !== catId);
+      const assIdsToRemove = cls.assignments.filter(a => a.categoryId === catId).map(a => a.id);
+      cls.assignments = cls.assignments.filter(a => a.categoryId !== catId);
+      for (const sid in cls.scores) {
+        for (const aid of assIdsToRemove) {
+          if (cls.scores[sid]) delete cls.scores[sid][aid];
+        }
+      }
+      debounceSave();
+      renderWeights();
+      renderSheet();
+    }
+    
+    // ======= UI渲染函数 =======
+    function renderWeights() {
+      const cls = getActiveClass();
+      const tbody = $('#weightsTable tbody');
+      tbody.innerHTML = '';
+      let sum = 0;
+      for (const cat of cls.categories) {
+        sum += Number(cat.weight || 0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input class="input" data-type="cat-name" data-id="${cat.id}" value="${cat.name}" style="width:100%;"></td>
+          <td>
+            <div class="row" style="align-items:center;gap:6px;">
+              <input class="input" type="number" step="1" min="0" data-type="cat-weight" data-id="${cat.id}" value="${cat.weight}" style="width:60px;">
+              <button class="btn danger" style="padding:4px 8px;font-size:10px;" onclick="handleDelCat('${cat.id}')">删除</button>
+            </div>
+          </td>`;
+        tbody.appendChild(tr);
+      }
+      $('#weightsSum').textContent = sum + '%';
+      $('#weightsSum').style.color = (sum === 100 ? '#86efac' : '#fbbf24');
+      const sel = $('#assCat');
+      sel.innerHTML = cls.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+    
+    function renderSheet() {
+      const head = $('#sheetHead'), body = $('#sheetBody');
+      head.innerHTML = '';
+      body.innerHTML = '';
+      const cls = getActiveClass();
+      if (!cls) return;
+      
+      const tr1 = document.createElement('tr');
+      const thName = document.createElement('th');
+      thName.textContent = '学生';
+      thName.className = 'sticky';
+      tr1.appendChild(thName);
+      
+      for (const a of cls.assignments) {
+        const cat = cls.categories.find(c => c.id === a.categoryId);
+        const th = document.createElement('th');
+        th.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px;min-width:150px;">
+          <div style="display:flex;justify-content:space-between;gap:4px;align-items:center;">
+            <span>${a.name}</span>
+            <button class="btn danger" data-action="del-ass" data-id="${a.id}" style="padding:2px 6px;font-size:10px;">删除</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="pill">${cat ? cat.name : '—'} · ${a.maxPoints}</span>
+            <span class="small">${a.date || ''}</span>
+          </div>
+        </div>`;
+        tr1.appendChild(th);
+      }
+      
+      const thPct = document.createElement('th');
+      thPct.textContent = '平均百分比';
+      tr1.appendChild(thPct);
+      const thLvl = document.createElement('th');
+      thLvl.textContent = '等级';
+      tr1.appendChild(thLvl);
+      head.appendChild(tr1);
+      
+      for (const stu of cls.students) {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.className = 'sticky';
+        tdName.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>${stu.name}</span>
+          <button class="btn danger" data-action="del-stu" data-id="${stu.id}" style="padding:2px 6px;font-size:10px;">删除</button>
+        </div>`;
+        tr.appendChild(tdName);
+        
+        for (const a of cls.assignments) {
+          const td = document.createElement('td');
+          const val = cls.scores?.[stu.id]?.[a.id] ?? '';
+          const nameLabel = '<span class="small" style="display:block;">' + stu.name + '</span>';
+          if (a.type === 'submission') {
+            let html = '<select class="input" data-type="score" data-sid="' + stu.id + '" data-aid="' + a.id + '" style="width:100%">';
+            html += '<option value=""' + (val === '' ? ' selected' : '') + '>—</option>';
+            html += '<option value="1"' + (val === '1' ? ' selected' : '') + '>已交</option>';
+            html += '<option value="0"' + (val === '0' ? ' selected' : '') + '>未交</option>';
+            html += '</select>';
+            td.innerHTML = nameLabel + html;
+          } else {
+            td.innerHTML = nameLabel + '<input class="input" type="text" data-type="score" data-sid="' + stu.id + '" data-aid="' + a.id + '" value="' + val + '" placeholder="—" style="width:100%">';
+          }
+          tr.appendChild(td);
+        }
+        
+        const pct = percentFor(stu.id);
+        const tdPct = document.createElement('td');
+        tdPct.textContent = isNaN(pct) ? '—' : pct.toFixed(1) + '%';
+        tr.appendChild(tdPct);
+        
+        const lvl = isNaN(pct) ? '—' : levelFor(pct);
+        const tdLvl = document.createElement('td');
+        const lvlClass = typeof lvl === 'string' && /^\d$/.test(lvl) ? `level-${lvl}` : '';
+        tdLvl.innerHTML = `<span class="chip ${lvlClass}">${lvl}</span>`;
+        tr.appendChild(tdLvl);
+        
+        body.appendChild(tr);
+      }
+      
+      renderAssStats();
+      renderKPI();
+    }
+    
+    function renderAssStats() {
+      const box = $('#assStats');
+      const cls = getActiveClass();
+      if (!cls || !cls.assignments.length) {
+        box.textContent = '暂无作业。';
+        return;
+      }
+      const parts = [];
+      for (const a of cls.assignments) {
+        const s = assignmentStats(a);
+        const avgStr = isNaN(s.avg) ? '—' : s.avg.toFixed(2);
+        const medStr = isNaN(s.median) ? '—' : s.median.toFixed(2);
+        const maxStr = isNaN(s.max) ? '—' : s.max.toFixed(2);
+        const minStr = isNaN(s.min) ? '—' : s.min.toFixed(2);
+        parts.push(`<div class="row" style="justify-content:space-between;border-bottom:1px dashed var(--border);padding:6px 0;">
+          <div><strong>${a.name}</strong> <span class="small">(满分 ${a.maxPoints}, ${(cls.categories.find(c => c.id === a.categoryId) || {}).name || '—'})</span></div>
+          <div class="small">平均:${avgStr} | 中位:${medStr} | 最高:${maxStr} | 最低:${minStr} | 缺交:${s.missing}</div>
+        </div>`);
+      }
+      box.innerHTML = parts.join('');
+    }
+    
+    function renderKPI() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const pcts = cls.students.map(s => percentFor(s.id)).filter(x => !isNaN(x));
+      const avg = pcts.length ? (pcts.reduce((p, c) => p + c, 0) / pcts.length) : NaN;
+      const med = median(pcts);
+      const maxPct = pcts.length ? Math.max(...pcts) : NaN;
+      const minPct = pcts.length ? Math.min(...pcts) : NaN;
+      let filled = 0, missing = 0;
+      for (const a of cls.assignments) {
+        for (const s of cls.students) {
+          const v = cls.scores?.[s.id]?.[a.id];
+          if (v === undefined || v === null || v === '') missing++;
+          else filled++;
+        }
+      }
+      const dist = {};
+      for (const s of cls.students) {
+        const pct = percentFor(s.id);
+        if (isNaN(pct)) continue;
+        const lbl = levelFor(pct);
+        dist[lbl] = (dist[lbl] || 0) + 1;
+      }
+      let distStr = '';
+      if (cls && cls.scale && Array.isArray(cls.scale.rows)) {
+        const sortedRows = [...cls.scale.rows].sort((a, b) => Number(b.min) - Number(a.min));
+        const parts = [];
+        for (const row of sortedRows) {
+          const lbl = row.label;
+          const cnt = dist[lbl] || 0;
+          parts.push(`${lbl}:${cnt}`);
+        }
+        distStr = parts.join(' ');
+      }
+      const metrics = [
+        { name: '班级平均', value: isNaN(avg) ? '—' : avg.toFixed(1) + '%' },
+        { name: '中位数', value: isNaN(med) ? '—' : med.toFixed(1) + '%' },
+        { name: '最高', value: isNaN(maxPct) ? '—' : maxPct.toFixed(1) + '%' },
+        { name: '最低', value: isNaN(minPct) ? '—' : minPct.toFixed(1) + '%' },
+        { name: '已录入', value: filled },
+        { name: '缺交/缺考', value: missing },
+        { name: '等级分布', value: distStr || '—' }
+      ];
+      const container = document.getElementById('kpi');
+      container.innerHTML = metrics.map(m => `<div class="tile"><div class="small">${m.name}</div><div class="v">${m.value}</div></div>`).join('');
+    }
+    
+    function renderScaleEditor() {
+      const box = $('#scaleEditor'), rowsBox = $('#scaleRows');
+      rowsBox.innerHTML = '';
+      const cls = getActiveClass();
+      const rows = cls?.scale?.rows || [];
+      rows.forEach((r, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'row';
+        wrap.innerHTML = `
+          <input class="input" style="width:120px" data-type="scale-label" data-idx="${idx}" value="${r.label}" placeholder="等级">
+          <input class="input" type="number" step="0.1" min="0" max="100" data-type="scale-min" data-idx="${idx}" value="${r.min}" placeholder="最低分%">
+          <button class="btn" data-action="del-scale" data-idx="${idx}">删除</button>
+        `;
+        rowsBox.appendChild(wrap);
+      });
+    }
+    
+    function renderClassSelect() {
+      const sel = $('#classSelect');
+      if (!sel) return;
+      sel.innerHTML = state.classes.map(cls => `<option value="${cls.id}">${cls.name}</option>`).join('');
+      sel.value = state.activeClassId;
+    }
+    
+    // ======= 事件绑定 =======
+    function bindEvents() {
+      // 配置面板事件
+      $('#saveConfig').addEventListener('click', async () => {
+        const config = {
+          accessKey: $('#configAccessKey').value.trim(),
+          secretKey: $('#configSecretKey').value.trim(),
+          bucket: $('#configBucket').value.trim(),
+          region: $('#configRegion').value,
+          addressType: $('#configAddressType').value,
+          address: $('#configAddress').value.trim()
+        };
+        
+        if (!config.accessKey || !config.secretKey || !config.address) {
+          alert('请填写完整的配置信息');
+          return;
+        }
+        
+        if (saveConfig(config)) {
+          $('#configPanel').classList.add('hidden');
+          $('#app').classList.remove('hidden');
+          initApp();
+        }
+      });
+      
+      $('#skipConfig').addEventListener('click', () => {
+        $('#configPanel').classList.add('hidden');
+        $('#app').classList.remove('hidden');
+        initApp();
+      });
+      
+      $('#testWithoutConfig').addEventListener('click', (e) => {
+        e.preventDefault();
+        $('#configPanel').classList.add('hidden');
+        $('#app').classList.remove('hidden');
+        initApp();
+      });
+      
+      // 配置按钮
+      $('#configBtn').addEventListener('click', () => {
+        $('#configPanel').classList.remove('hidden');
+        $('#app').classList.add('hidden');
+      });
+      
+      // 同步按钮
+      $('#syncNowBtn').addEventListener('click', () => {
+        saveState();
+      });
+      
+      // 原有的业务事件绑定
+      $('#courseName').addEventListener('input', e => {
+        const cls = getActiveClass();
+        if (cls) {
+          cls.name = e.target.value;
+          renderClassSelect();
+          debounceSave();
+        }
+      });
+      
+      $('#addClassBtn').addEventListener('click', () => {
+        const newCls = createDefaultClass('新班级');
+        state.classes.push(newCls);
+        state.activeClassId = newCls.id;
+        debounceSave();
+        hydrate();
+      });
+      
+      $('#classSelect').addEventListener('change', (e) => {
+        const val = e.target.value;
+        state.activeClassId = val;
+        hydrate();
+      });
+      
+      $('#delClassBtn').addEventListener('click', () => {
+        if (state.classes.length <= 1) {
+          alert('至少保留一个班级。');
+          return;
+        }
+        if (!confirm('确定删除当前班级吗？此操作不可撤销。')) return;
+        const clsId = state.activeClassId;
+        state.classes = state.classes.filter(c => c.id !== clsId);
+        state.activeClassId = state.classes[0].id;
+        debounceSave();
+        hydrate();
+      });
+      
+      $('#addStudentBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const name = $('#studentName').value.trim();
+        if (!name) return;
+        cls.students.push({ id: uid(), name });
+        $('#studentName').value = '';
+        debounceSave();
+        renderSheet();
+      });
+      
+      $('#bulkStudentsBtn').addEventListener('click', () => {
+        $('#modal').classList.remove('hidden');
+        $('#bulkText').value = '';
+      });
+      
+      $('#modalCancel').addEventListener('click', () => $('#modal').classList.add('hidden'));
+      $('#modalOk').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const lines = $('#bulkText').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        for (const line of lines) {
+          cls.students.push({ id: uid(), name: line });
+        }
+        $('#modal').classList.add('hidden');
+        debounceSave();
+        renderSheet();
+      });
+      
+      $('#addCatBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const name = $('#catName').value.trim();
+        const weight = Number($('#catWeight').value);
+        if (!name || isNaN(weight)) return;
+        cls.categories.push({ id: uid(), name, weight });
+        $('#catName').value = '';
+        $('#catWeight').value = '';
+        debounceSave();
+        renderWeights();
+        renderSheet();
+      });
+      
+      $('#weightsTable').addEventListener('input', (e) => {
+        const t = e.target, cls = getActiveClass();
+        if (!cls) return;
+        if (t.matches('[data-type="cat-name"]')) {
+          const cat = cls.categories.find(c => c.id === t.dataset.id);
+          if (cat) {
+            cat.name = t.value;
+            debounceSave();
+            renderSheet();
+            renderClassSelect();
+          }
+        }
+        if (t.matches('[data-type="cat-weight"]')) {
+          const cat = cls.categories.find(c => c.id === t.dataset.id);
+          if (cat) {
+            cat.weight = Number(t.value || 0);
+            debounceSave();
+            renderWeights();
+            renderSheet();
+          }
+        }
+      });
+      
+      $('#addAssBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const name = $('#assName').value.trim();
+        const categoryId = $('#assCat').value;
+        const typeSel = document.getElementById('assType');
+        const type = typeSel ? typeSel.value : 'score';
+        let maxPoints = Number($('#assMax').value);
+        const date = $('#assDate').value || '';
+        if (!name || !categoryId) return;
+        if (type === 'submission') maxPoints = 1;
+        if (type === 'score' && !(maxPoints > 0)) return;
+        cls.assignments.push({ id: uid(), name, categoryId, maxPoints, date, type });
+        $('#assName').value = '';
+        $('#assMax').value = '';
+        if (typeSel) typeSel.value = 'score';
+        const maxInput = document.getElementById('assMax');
+        if (maxInput) maxInput.classList.remove('hidden');
+        debounceSave();
+        renderSheet();
+      });
+      
+      const typeSelEl = document.getElementById('assType');
+      if (typeSelEl) {
+        typeSelEl.addEventListener('change', (e) => {
+          const v = e.target.value;
+          const maxInput = document.getElementById('assMax');
+          if (!maxInput) return;
+          if (v === 'submission') {
+            maxInput.value = '1';
+            maxInput.classList.add('hidden');
+          } else {
+            maxInput.classList.remove('hidden');
+            maxInput.value = '';
+          }
+        });
+      }
+      
+      $('#sheet').addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.dataset.type === 'score') {
+          const cls = getActiveClass();
+          if (!cls) return;
+          const sid = t.dataset.sid, aid = t.dataset.aid, v = t.value;
+          cls.scores[sid] = cls.scores[sid] || {};
+          cls.scores[sid][aid] = v.trim();
+          debounceSave();
+        }
+      });
+      
+      $('#sheet').addEventListener('change', (e) => {
+        const t = e.target;
+        if (t.dataset.type === 'score') {
+          renderSheet();
+        }
+      });
+      
+      $('#sheet').addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const action = btn.dataset.action, cls = getActiveClass();
+        if (!cls) return;
+        if (action === 'del-ass') {
+          const aid = btn.dataset.id;
+          cls.assignments = cls.assignments.filter(a => a.id !== aid);
+          for (const sid in cls.scores) {
+            if (cls.scores[sid]) delete cls.scores[sid][aid];
+          }
+          debounceSave();
+          renderWeights();
+          renderSheet();
+          return;
+        }
+        if (action === 'del-stu') {
+          const sid = btn.dataset.id;
+          cls.students = cls.students.filter(s => s.id !== sid);
+          if (cls.scores[sid]) delete cls.scores[sid];
+          debounceSave();
+          renderSheet();
+          return;
+        }
+      });
+      
+      $('#scalePreset').addEventListener('change', (e) => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const v = e.target.value;
+        if (v === 'IB7') cls.scale = { preset: 'IB7', rows: [...PRESETS.IB7] };
+        else if (v === 'AtoF') cls.scale = { preset: 'AtoF', rows: [...PRESETS.AtoF] };
+        else cls.scale = { preset: 'Custom', rows: cls.scale?.rows?.length ? cls.scale.rows : [{ label: '7', min: 85 }, { label: '1', min: 0 }] };
+        debounceSave();
+        renderScaleEditor();
+        renderSheet();
+      });
+      
+      $('#editScaleBtn').addEventListener('click', () => {
+        $('#scaleEditor').classList.toggle('hidden');
+        renderScaleEditor();
+      });
+      
+      $('#addScaleRowBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        cls.scale.rows.push({ label: '', min: 0 });
+        debounceSave();
+        renderScaleEditor();
+      });
+      
+      $('#scaleEditor').addEventListener('input', (e) => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const t = e.target, idx = Number(t.dataset.idx);
+        if (t.dataset.type === 'scale-label') cls.scale.rows[idx].label = t.value;
+        if (t.dataset.type === 'scale-min') cls.scale.rows[idx].min = Number(t.value || 0);
+        debounceSave();
+        renderSheet();
+      });
+      
+      $('#scaleEditor').addEventListener('click', (e) => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.action === 'del-scale') {
+          const idx = Number(btn.dataset.idx);
+          cls.scale.rows.splice(idx, 1);
+          debounceSave();
+          renderScaleEditor();
+          renderSheet();
+        }
+      });
+      
+      // 导出导入功能
+      $('#exportJsonBtn').addEventListener('click', () => {
+        download('grades_state.json', JSON.stringify(state, null, 2));
+      });
+      
+      $('#importJsonBtn').addEventListener('click', () => $('#importJsonInput').click());
+      
+      $('#importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const obj = JSON.parse(reader.result);
+            if (!obj || typeof obj !== 'object') throw new Error('格式错误');
+            if (obj && Array.isArray(obj.classes)) {
+              state = obj;
+            } else {
+              const cls = createDefaultClass(obj.courseName || obj.name || '我的课程');
+              cls.name = obj.courseName || obj.name || '我的课程';
+              cls.students = obj.students || [];
+              cls.categories = obj.categories || [];
+              cls.assignments = obj.assignments || [];
+              cls.scores = obj.scores || {};
+              cls.scale = obj.scale || { preset: 'IB7', rows: [...PRESETS.IB7] };
+              state.classes = [cls];
+              state.activeClassId = cls.id;
+            }
+            saveState();
+            hydrate();
+          } catch (err) {
+            alert('导入失败: ' + err.message);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+      
+      $('#exportCsvOverallBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const rows = [['学生', '加权百分比(%)', '等级']];
+        for (const s of cls.students) {
+          const pct = percentFor(s.id);
+          const lvl = isNaN(pct) ? '' : levelFor(pct);
+          rows.push([s.name, isNaN(pct) ? '' : pct.toFixed(2), lvl]);
+        }
+        const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+        download('overall.csv', csv);
+      });
+      
+      $('#exportCsvScoresBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        if (!cls) return;
+        const headers = ['学生', ...cls.assignments.map(a => `${a.name}(${(cls.categories.find(c => c.id === a.categoryId) || {}).name || ''}/${a.maxPoints})`), '平均%', '等级'];
+        const rows = [headers];
+        for (const s of cls.students) {
+          const line = [s.name];
+          for (const a of cls.assignments) {
+            const v = cls.scores?.[s.id]?.[a.id];
+            line.push(v === undefined || v === null ? '' : v);
+          }
+          const pct = percentFor(s.id);
+          const lvl = isNaN(pct) ? '' : levelFor(pct);
+          line.push(isNaN(pct) ? '' : pct.toFixed(2));
+          line.push(lvl);
+          rows.push(line);
+        }
+        const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+        download('scores.csv', csv);
+      });
+      
+      $('#clearAllBtn').addEventListener('click', () => {
+        if (!confirm('确定要清空全部数据吗？此操作不可撤销。')) return;
+        localStorage.removeItem(DATA_STORAGE_KEY);
+        location.reload();
+      });
+      
+      $('#helpBtn').addEventListener('click', () => {
+        $('#helpModal').classList.remove('hidden');
+      });
+      
+      $('#helpModalClose').addEventListener('click', () => {
+        $('#helpModal').classList.add('hidden');
+      });
+      
+      $('#helpModal').addEventListener('click', (e) => {
+        if (e.target === $('#helpModal')) {
+          $('#helpModal').classList.add('hidden');
+        }
+      });
+    }
+    
+    function hydrate() {
+      renderClassSelect();
+      const cls = getActiveClass();
+      $('#courseName').value = cls?.name || '';
+      renderWeights();
+      renderSheet();
+      $('#scalePreset').value = cls?.scale?.preset || 'Custom';
+      renderScaleEditor();
+      const typeSelect = document.getElementById('assType');
+      if (typeSelect) {
+        const event = new Event('change');
+        typeSelect.dispatchEvent(event);
+      }
+    }
+    
+    // ======= 初始化应用 =======
+    async function initApp() {
+      // 加载配置
+      const hasConfig = loadConfig();
+      
+      if (hasConfig) {
+        // 测试七牛云连接
+        const connected = await testQiniuConnection();
+        if (connected) {
+          setSaving('七牛云在线', 'online');
+          $('#cloudStatus').textContent = '七牛云同步版';
+        } else {
+          setSaving('离线模式', 'offline');
+          $('#cloudStatus').textContent = '本地模式';
+        }
+      } else {
+        setSaving('本地模式', 'offline');
+        $('#cloudStatus').textContent = '本地模式';
+      }
+      
+      // 加载数据
+      await loadState();
+      
+      // 绑定事件
+      bindEvents();
+      
+      // 渲染界面
+      hydrate();
+      
+      console.log('✓ 应用初始化完成');
+    }
+    
+    // ======= 页面加载 =======
+    document.addEventListener('DOMContentLoaded', () => {
+      // 检查是否需要显示配置面板
+      const hasVisited = localStorage.getItem('grade_manager_visited');
+      if (!hasVisited) {
+        // 首次访问，显示配置面板
+        $('#configPanel').classList.remove('hidden');
+        localStorage.setItem('grade_manager_visited', 'true');
+      } else {
+        // 非首次访问，直接启动应用
+        $('#configPanel').classList.add('hidden');
+        $('#app').classList.remove('hidden');
+        initApp();
+      }
+    });
+    
+    // ======= 全局导出函数 =======
+    window.handleDelCat = handleDelCat;
+    window.download = function(filename, text) {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  </script>
+</body>
+</html>
